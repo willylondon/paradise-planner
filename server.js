@@ -261,12 +261,14 @@ function affiliateUrl(kind, q, exact) {
 
 const affiliateStatus = () => Object.fromEntries(Object.entries(PARTNERS).map(([k, p]) => [k, p.enabled()]));
 
-const DATA = join(dirname(fileURLToPath(import.meta.url)), 'data');
+const DATA = process.env.VERCEL ? '/tmp/paradise-data' : join(dirname(fileURLToPath(import.meta.url)), 'data');
 const CLICKS = join(DATA, 'clicks.jsonl');
 async function logClick(to, place, city, tracked, url) {
+  const entry = { t: new Date().toISOString(), to, place, city, tracked, url };
+  if (process.env.VERCEL) console.log(JSON.stringify({ event: 'affiliate_click', ...entry }));
   try {
     await mkdir(DATA, { recursive: true });
-    await appendFile(CLICKS, JSON.stringify({ t: new Date().toISOString(), to, place, city, tracked, url }) + '\n');
+    await appendFile(CLICKS, JSON.stringify(entry) + '\n');
   } catch (e) { console.error('click log failed', e.message); }
 }
 
@@ -306,8 +308,8 @@ function coords(u) {
   return [round(lat), round(lon)];
 }
 
-const server = http.createServer(async (req, res) => {
-  const u = new URL(req.url, `http://${req.headers.host}`);
+export async function handleRequest(req, res) {
+  const u = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   try {
     if (u.pathname === '/api/config') {
       return send(res, 200, { tripadvisor: Boolean(TA_KEY), affiliate: affiliateStatus() });
@@ -356,11 +358,14 @@ const server = http.createServer(async (req, res) => {
     console.error(e);
     return send(res, 502, { error: e.message });
   }
-});
+}
 
-server.listen(PORT, () => {
-  console.log(`🌴 Paradise Planner running at http://localhost:${PORT}`);
-  console.log(TA_KEY ? '   TripAdvisor API: enabled' : '   TripAdvisor API: no key — using Wikipedia for nearby places');
-  console.log(`   Affiliate: ${Object.values(PARTNERS).map((p) => `${p.name} ${p.enabled() ? 'ON' : 'off'}`).join(' · ')}`);
-  if (STATS_TOKEN) console.log(`   Click stats: http://localhost:${PORT}/stats?token=${STATS_TOKEN}`);
-});
+if (!process.env.VERCEL) {
+  const server = http.createServer(handleRequest);
+  server.listen(PORT, () => {
+    console.log(`🌴 Paradise Planner running at http://localhost:${PORT}`);
+    console.log(TA_KEY ? '   TripAdvisor API: enabled' : '   TripAdvisor API: no key — using Wikipedia for nearby places');
+    console.log(`   Affiliate: ${Object.values(PARTNERS).map((p) => `${p.name} ${p.enabled() ? 'ON' : 'off'}`).join(' · ')}`);
+    if (STATS_TOKEN) console.log(`   Click stats: http://localhost:${PORT}/stats?token=${STATS_TOKEN}`);
+  });
+}
