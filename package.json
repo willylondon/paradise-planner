@@ -1,0 +1,12 @@
+{
+  "name": "paradise-planner",
+  "version": "1.0.0",
+  "description": "Checks your weather, local time and location, then recommends a nearby place to visit (TripAdvisor / Wikipedia).",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": { "node": ">=20.12" }
+}

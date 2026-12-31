@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: paradise-planner
+    runtime: node
+    plan: free
+    startCommand: node server.js
+    envVars:
+      - key: AFFILIATE_CAMPAIGN
+        value: paradise-planner
+      - key: VIATOR_MCID
+        value: "42383"
