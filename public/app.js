@@ -1,4 +1,4 @@
-// Paradise Planner — Apple-clean UI with multiple recommendations, live GPS, and affiliate links.
+// Paradise Planner — Figma Curtisj876 design + live GPS + weather + affiliate links.
 const $ = (id) => document.getElementById(id);
 
 const state = {
@@ -14,16 +14,28 @@ const state = {
 const RELOAD_AFTER_M = 400;
 const MIN_RELOAD_MS = 45_000;
 
+const TRENDING_AREAS = [
+  { name: 'Falmouth', country: 'Jamaica', lat: 18.4936, lon: -77.6559, img: 'https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=600&q=80' },
+  { name: 'Lisbon', country: 'Portugal', lat: 38.7223, lon: -9.1393, img: 'https://images.unsplash.com/photo-1555881400-74d7acaacd8b?auto=format&fit=crop&w=600&q=80' },
+  { name: 'Tokyo', country: 'Japan', lat: 35.6762, lon: 139.6503, img: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=600&q=80' },
+  { name: 'Paris', country: 'France', lat: 48.8566, lon: 2.3522, img: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=600&q=80' },
+  { name: 'New York', country: 'USA', lat: 40.7580, lon: -73.9855, img: 'https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&w=600&q=80' },
+];
+
 // ---------- weather codes (WMO) ----------
 const WMO = {
-  0: 'Clear', 1: 'Mostly clear', 2: 'Partly cloudy', 3: 'Overcast',
-  45: 'Fog', 48: 'Freezing fog',
-  51: 'Light drizzle', 53: 'Drizzle', 55: 'Heavy drizzle', 56: 'Freezing drizzle', 57: 'Freezing drizzle',
-  61: 'Light rain', 63: 'Rain', 65: 'Heavy rain', 66: 'Freezing rain', 67: 'Freezing rain',
-  71: 'Light snow', 73: 'Snow', 75: 'Heavy snow', 77: 'Snow grains',
-  80: 'Showers', 81: 'Rain showers', 82: 'Heavy showers',
-  85: 'Snow showers', 86: 'Heavy snow',
-  95: 'Thunderstorm', 96: 'Thunderstorm', 99: 'Thunderstorm',
+  0: ['Clear sky', '☀️', '🌙'], 1: ['Mostly clear', '🌤️', '🌙'], 2: ['Partly cloudy', '⛅', '☁️'], 3: ['Overcast', '☁️', '☁️'],
+  45: ['Fog', '🌫️'], 48: ['Freezing fog', '🌫️'],
+  51: ['Light drizzle', '🌦️'], 53: ['Drizzle', '🌦️'], 55: ['Heavy drizzle', '🌧️'], 56: ['Freezing drizzle', '🌧️'], 57: ['Freezing drizzle', '🌧️'],
+  61: ['Light rain', '🌦️'], 63: ['Rain', '🌧️'], 65: ['Heavy rain', '🌧️'], 66: ['Freezing rain', '🌧️'], 67: ['Freezing rain', '🌧️'],
+  71: ['Light snow', '🌨️'], 73: ['Snow', '🌨️'], 75: ['Heavy snow', '❄️'], 77: ['Snow grains', '🌨️'],
+  80: ['Showers', '🌦️'], 81: ['Rain showers', '🌧️'], 82: ['Heavy showers', '⛈️'],
+  85: ['Snow showers', '🌨️'], 86: ['Heavy snow', '❄️'],
+  95: ['Thunderstorm', '⛈️'], 96: ['Thunderstorm', '⛈️'], 99: ['Thunderstorm', '⛈️'],
+};
+const wxInfo = (code, isDay = 1) => {
+  const w = WMO[code] || ['Clear', '☀️'];
+  return { text: w[0], icon: (!isDay && w[2]) || w[1] };
 };
 const isWet = (c) => (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95;
 const isSnow = (c) => (c >= 71 && c <= 77) || c === 85 || c === 86;
@@ -31,6 +43,7 @@ const isSnow = (c) => (c >= 71 && c <= 77) || c === 85 || c === 86;
 // ---------- utils ----------
 const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const temp = (c) => (state.unit === 'F' ? `${Math.round(c * 9 / 5 + 32)}°` : `${Math.round(c)}°`);
+const speed = (k) => (state.unit === 'F' ? `${Math.round(k / 1.609)} mph` : `${Math.round(k)} km/h`);
 const dist = (km) => (km == null ? '' : state.unit === 'F'
   ? `${(km / 1.609).toFixed(km < 1.6 ? 1 : 0)} mi` : km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`);
 
@@ -137,7 +150,7 @@ const backAction = { label: 'Back to my location', run: backToLive };
 
 function startLive(userAsked = false) {
   if (!navigator.geolocation || !window.isSecureContext) {
-    setStatus('off', window.isSecureContext ? 'GPS unavailable' : 'Live GPS requires https://');
+    setStatus('off', window.isSecureContext ? 'GPS unavailable' : 'Live GPS needs https://');
     return approxFallback();
   }
   if (watchId != null) navigator.geolocation.clearWatch(watchId);
@@ -157,7 +170,7 @@ function onPosition(p) {
 
   const wasApprox = state.mode !== 'live';
   state.mode = 'live';
-  setStatus('on', 'Live Location');
+  setStatus('on', 'Live GPS');
   if (wasApprox) notice('');
 
   const movedM = state.lat == null ? Infinity : haversineKm(state.lat, state.lon, state.here.lat, state.here.lon) * 1000;
@@ -190,7 +203,7 @@ async function approxFallback() {
   } catch {
     if (state.mode !== 'approx') return;
     setStatus('off', 'Location unavailable', enableAction);
-    load(48.8584, 2.2945, 'Paris, France');
+    load(18.4936, -77.6559, 'Falmouth, Jamaica');
   }
 }
 
@@ -199,7 +212,7 @@ function backToLive() {
   notice('');
   if (state.here) {
     state.mode = 'live';
-    setStatus('on', 'Live Location');
+    setStatus('on', 'Live GPS');
     load(state.here.lat, state.here.lon);
   } else {
     state.mode = 'locating';
@@ -209,13 +222,13 @@ function backToLive() {
   }
 }
 
-// ---------- weather ----------
+// ---------- weather (with hourly forecast) ----------
 async function fetchWeather(lat, lon) {
   const p = new URLSearchParams({
     latitude: lat, longitude: lon, timezone: 'auto', forecast_days: '2',
     current: 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day',
-    daily: 'temperature_2m_max,temperature_2m_min,precipitation_probability_max',
-    hourly: 'precipitation_probability',
+    daily: 'temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max',
+    hourly: 'temperature_2m,weather_code,precipitation_probability,is_day',
   });
   const r = await fetch(`https://api.open-meteo.com/v1/forecast?${p}`);
   if (!r.ok) throw new Error('Weather service unavailable');
@@ -251,23 +264,42 @@ function localHour(tz) {
 function renderWeather() {
   const w = state.weather; if (!w) return;
   const c = w.current, d = w.daily;
+  const info = wxInfo(c.weather_code, c.is_day);
+  $('wxIcon').textContent = info.icon;
   $('wxTemp').textContent = temp(c.temperature_2m);
   $('unitBtn').textContent = `°${state.unit}`;
-  $('wxDesc').textContent = WMO[c.weather_code] || 'Clear';
+  $('wxDesc').textContent = info.text;
+  $('wxFeels').textContent = temp(c.apparent_temperature);
+  $('wxHL').textContent = `${temp(d.temperature_2m_max[0])} / ${temp(d.temperature_2m_min[0])}`;
+  $('wxWind').textContent = speed(c.wind_speed_10m);
   const soon = rainSoon();
-  const bits = [`H ${temp(d.temperature_2m_max[0])} · L ${temp(d.temperature_2m_min[0])}`];
-  if (soon >= 20) bits.push(`${soon}% rain`);
-  $('wxSub').textContent = bits.join(' · ');
+  $('wxRain').textContent = soon != null ? `${soon}%` : '—';
+  const hm = (s) => s.slice(11, 16);
+  $('wxSun').textContent = `${hm(d.sunrise[0])} / ${hm(d.sunset[0])}`;
+
+  // Render 8-hour forecast strip
+  const times = w.hourly?.time || [];
+  const startIdx = Math.max(0, times.indexOf(`${c.time.slice(0, 13)}:00`));
+  const slots = times.slice(startIdx, startIdx + 8);
+  $('hourly').innerHTML = slots.map((t, k) => {
+    const idx = startIdx + k;
+    const hr = Number(t.slice(11, 13));
+    const label = k === 0 ? 'Now' : `${hr % 12 || 12} ${hr < 12 ? 'AM' : 'PM'}`;
+    const hi = wxInfo(w.hourly.weather_code?.[idx] ?? c.weather_code, w.hourly.is_day?.[idx] ?? c.is_day);
+    return `
+      <div class="hr-item${k === 0 ? ' now' : ''}">
+        <span class="hr-time">${label}</span>
+        <span class="hr-icon">${hi.icon}</span>
+        <span class="hr-temp">${temp(w.hourly.temperature_2m?.[idx] ?? c.temperature_2m)}</span>
+      </div>`;
+  }).join('');
 
   let theme = 'day';
   if (c.weather_code >= 95) theme = 'storm';
   else if (isSnow(c.weather_code)) theme = 'snow';
   else if (isWet(c.weather_code)) theme = 'rain';
   else if (!c.is_day) theme = 'night';
-  else if (c.weather_code >= 2) theme = 'cloudy';
   document.body.className = `theme-${theme}`;
-  const colors = { day: '#1a5490', cloudy: '#3b4a5e', rain: '#16202e', storm: '#0d1220', night: '#080c14', snow: '#dde6f0' };
-  $('themeColor')?.setAttribute('content', colors[theme] || '#1a5490');
 }
 
 // ---------- recommendation engine ----------
@@ -319,10 +351,10 @@ function score(p, ctx) {
   if (cls.kind === 'indoor') {
     if (bad) {
       s += ctx.storm ? 30 : 22;
-      reasons.push(ctx.wet ? 'Great indoor shelter' : ctx.hot ? 'Cool escape indoors' : 'Cozy indoors');
+      reasons.push(ctx.wet ? 'Dry indoor pick' : ctx.hot ? 'Cool indoors' : 'Cozy indoors');
     } else if (ctx.pleasant) s -= 4;
   } else if (cls.kind === 'outdoor') {
-    if (ctx.pleasant && !ctx.night) { s += 22; reasons.push('Ideal weather outside'); }
+    if (ctx.pleasant && !ctx.night) { s += 22; reasons.push('Great weather outside'); }
     else if (bad) s -= ctx.storm ? 45 : 25;
     else if (!ctx.night) s += 6;
   } else if (cls.kind === 'mixed') {
@@ -356,15 +388,15 @@ function rank() {
 }
 
 function headline(ctx) {
-  if (ctx.storm) return 'Stormy outside · Indoor picks';
-  if (ctx.late) return 'Late night · Still worth a visit';
-  if (ctx.wet) return 'Rainy weather · Stay dry';
-  if (ctx.snowy) return 'Snow day picks';
-  if (ctx.hot) return 'Beat the heat';
-  if (ctx.cold) return 'Warm indoor picks';
-  if (ctx.night) return 'Curated for tonight';
-  if (ctx.pleasant) return 'Great weather outside';
-  return 'Picked for right now';
+  if (ctx.storm) return 'Stormy weather — indoor activities recommended';
+  if (ctx.late) return 'Late night — spots still worth seeing';
+  if (ctx.wet) return 'Rainy forecast — stay dry with these picks';
+  if (ctx.snowy) return 'Snowy weather — cozy picks nearby';
+  if (ctx.hot) return 'Warm day — cool spots to visit';
+  if (ctx.cold) return 'Chilly outside — warm indoor picks';
+  if (ctx.night) return 'Curated for tonight’s weather';
+  if (ctx.pleasant) return 'Ideal weather to get outside';
+  return 'Curated for the weather and time right now';
 }
 
 // ---------- affiliate & maps links ----------
@@ -375,7 +407,6 @@ function mapsUrl(p) {
     : `https://www.google.com/maps/search/${encodeURIComponent(`${p.name} ${state.label?.city || ''}`)}`;
 }
 
-// Picks your highest-priority active affiliate partner for the single card CTA.
 function primaryPartner() {
   if (state.affiliate.viator && !state.affiliate.tripadvisor) return { key: 'viator', label: 'Book' };
   return { key: 'tripadvisor', label: 'Explore' };
@@ -414,7 +445,7 @@ function openSheet(p) {
   const kind = p.cls.kind === 'unknown' ? 'Place' : p.cls.kind;
   const meta = [p.rating ? `${p.rating}★` : '', p.distanceKm != null ? `${dist(p.distanceKm)} away` : '', kind].filter(Boolean).join(' · ');
   $('sheetBody').innerHTML = `
-    <div class="sheet-media${p.photo ? ' has-img' : ''}" ${p.photo ? `style="background-image:url('${esc(p.photo)}')"` : ''}>
+    <div class="sheet-media${p.photo ? '' : ' no-img'}" ${p.photo ? `style="background-image:url('${esc(p.photo)}')"` : ''}>
       <button class="sheet-close" id="closeSheet" aria-label="Close">×</button>
     </div>
     <div class="sheet-body">
@@ -433,7 +464,7 @@ function openSheet(p) {
   dlg.showModal();
 }
 
-// ---------- render multiple recommendations ----------
+// ---------- render places & trending areas ----------
 function renderPlaces() {
   if (!state.weather) return;
   const ctx = context();
@@ -441,27 +472,27 @@ function renderPlaces() {
 
   const filtered = rank().filter((p) => state.filter === 'all' || p.cls.kind === state.filter || p.cls.kind === 'mixed');
   if (!filtered.length) {
-    $('picks').innerHTML = '<p class="wx-desc">No matching places nearby.</p>';
+    $('picks').innerHTML = '<p class="block-sub">No matching places nearby.</p>';
     $('moreSection').hidden = true;
     return;
   }
 
   const primary = primaryPartner();
-  const top = filtered.slice(0, 3);
-  const rest = filtered.slice(3, 12); // up to 9 (clean 3x3 grid)
+  const top = filtered.slice(0, 4);
+  const rest = filtered.slice(4, 10);
 
   $('picks').innerHTML = top.map((p) => {
-    const kind = p.cls.kind === 'unknown' ? 'Attraction' : p.cls.kind;
-    const reason = p.reasons.slice(0, 2).join(' · ') || 'Well-known local spot';
+    const kind = p.cls.kind === 'unknown' ? 'Activity' : p.cls.kind;
+    const reason = p.reasons.slice(0, 2).join(' · ') || 'Popular local spot';
     return `
-      <article class="pick-card" data-id="${esc(p.id)}" tabindex="0">
-        <div class="pick-photo${p.photo ? ' has-img' : ''}" ${p.photo ? `style="background-image:url('${esc(p.photo)}')"` : ''}>${p.photo ? '' : esc(kind)}</div>
-        <div class="pick-content">
-          <div class="pick-kicker">${esc(kind)}</div>
+      <article class="act-card" data-id="${esc(p.id)}" tabindex="0">
+        <div class="act-photo" ${p.photo ? `style="background-image:url('${esc(p.photo)}')"` : ''}>${p.photo ? '' : esc(kind)}</div>
+        <div class="act-body">
+          <div class="act-kicker">${esc(kind)}</div>
           <h3>${esc(p.name)}</h3>
-          <p class="pick-why">${esc(reason)}</p>
-          <div class="pick-foot">
-            <span class="pick-dist">${p.distanceKm != null ? dist(p.distanceKm) : ''}</span>
+          <p class="act-why">${esc(reason)}</p>
+          <div class="act-foot">
+            <span class="act-dist">${p.distanceKm != null ? dist(p.distanceKm) : ''}</span>
             <a class="cta" href="${esc(goUrl(primary.key, p))}" target="_blank" rel="noopener sponsored">${primary.label}</a>
           </div>
         </div>
@@ -473,7 +504,7 @@ function renderPlaces() {
     const kind = p.cls.kind === 'unknown' ? 'Place' : p.cls.kind;
     return `
       <article class="mini-card" data-id="${esc(p.id)}" tabindex="0">
-        <div class="mini-thumb${p.photo ? ' has-img' : ''}" ${p.photo ? `style="background-image:url('${esc(p.photo)}')"` : ''}>${p.photo ? '' : esc(kind.slice(0, 3))}</div>
+        <div class="mini-thumb" ${p.photo ? `style="background-image:url('${esc(p.photo)}')"` : ''}>${p.photo ? '' : esc(kind.slice(0, 3))}</div>
         <div class="mini-info">
           <h4>${esc(p.name)}</h4>
           <div class="mini-meta">${[dist(p.distanceKm), kind].filter(Boolean).join(' · ')}</div>
@@ -482,9 +513,9 @@ function renderPlaces() {
   }).join('');
 
   const byId = new Map(filtered.map((p) => [p.id, p]));
-  document.querySelectorAll('.pick-card, .mini-card').forEach((el) => {
+  document.querySelectorAll('.act-card, .mini-card').forEach((el) => {
     el.onclick = (e) => {
-      if (e.target.closest('a')) return; // let the single CTA link open directly
+      if (e.target.closest('a')) return;
       const item = byId.get(el.dataset.id);
       if (item) openSheet(item);
     };
@@ -497,13 +528,34 @@ function renderPlaces() {
   });
 }
 
+function renderAreas() {
+  $('areas').innerHTML = TRENDING_AREAS.map((a, i) => `
+    <button class="area-card" data-area="${i}" type="button">
+      <img src="${a.img}" alt="${esc(a.name)}" loading="lazy" />
+      <div class="area-label">
+        <strong>${esc(a.name)}</strong>
+        <span>${esc(a.country)}</span>
+      </div>
+    </button>`).join('');
+  $('areas').onclick = (e) => {
+    const btn = e.target.closest('[data-area]'); if (!btn) return;
+    const a = TRENDING_AREAS[Number(btn.dataset.area)];
+    notice('');
+    state.mode = 'manual';
+    clearTimeout(approxTimer);
+    setStatus('manual', `Exploring ${a.name}`, backAction);
+    load(a.lat, a.lon, `${a.name}, ${a.country}`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+}
+
 // ---------- main flow ----------
 let loadSeq = 0;
 async function load(lat, lon, knownName) {
   const seq = ++loadSeq;
   lastLoadAt = Date.now();
   state.lat = lat; state.lon = lon;
-  $('picks').innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+  $('picks').innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
   $('moreSection').hidden = true;
 
   const [geo, wx, places] = await Promise.allSettled([
@@ -513,12 +565,17 @@ async function load(lat, lon, knownName) {
   ]);
   if (seq !== loadSeq) return;
 
-  if (geo.status === 'fulfilled') {
+  if (knownName) {
+    const [city, country] = knownName.split(',').map((s) => s.trim());
+    state.label = { city: city || knownName, country: country || '' };
+    $('place').textContent = knownName;
+    document.title = `${state.label.city} — Paradise Planner`;
+  } else if (geo.status === 'fulfilled') {
     state.label = geo.value;
     $('place').textContent = [geo.value.city, geo.value.country].filter(Boolean).join(', ');
-    document.title = `${geo.value.city} — Paradise`;
+    document.title = `${geo.value.city} — Paradise Planner`;
   } else {
-    $('place').textContent = knownName || 'Somewhere on Earth';
+    $('place').textContent = 'Somewhere on Earth';
   }
 
   if (wx.status === 'fulfilled') {
@@ -535,7 +592,7 @@ async function load(lat, lon, knownName) {
   if (places.status === 'fulfilled') {
     state.places = places.value.places || [];
     state.source = places.value.source;
-    $('footSource').textContent = `Open-Meteo · OpenStreetMap · ${state.source === 'tripadvisor' ? 'TripAdvisor' : 'Wikipedia'}`;
+    $('footSource').textContent = `Weather by Open-Meteo · Maps by OpenStreetMap · Places by ${state.source === 'tripadvisor' ? 'TripAdvisor' : 'Wikipedia'}`;
     if (places.value.warning) notice(places.value.warning);
   } else {
     state.places = [];
@@ -544,12 +601,31 @@ async function load(lat, lon, knownName) {
 
   if (state.weather) renderPlaces();
   else {
-    state.weather = { current: { apparent_temperature: 20, weather_code: 1, wind_speed_10m: 0, is_day: 1 }, daily: { precipitation_probability_max: [0] } };
+    state.weather = { current: { apparent_temperature: 20, weather_code: 1, wind_speed_10m: 0, is_day: 1, time: new Date().toISOString() }, daily: { precipitation_probability_max: [0] } };
     renderPlaces();
   }
 }
 
+async function runCitySearch(q) {
+  q = q.trim(); if (!q) return;
+  notice('');
+  $('place').textContent = 'Searching…';
+  try {
+    const r = await fetchSearch(q);
+    state.mode = 'manual';
+    clearTimeout(approxTimer);
+    setStatus('manual', `Exploring ${q}`, backAction);
+    await load(r.lat, r.lon, r.name);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (err) {
+    notice(err.message);
+    $('place').textContent = state.label?.city || 'Unknown';
+  }
+}
+
 async function init() {
+  renderAreas();
+
   $('unitBtn').onclick = () => {
     state.unit = state.unit === 'C' ? 'F' : 'C';
     localStorage.setItem('unit', state.unit);
@@ -561,22 +637,9 @@ async function init() {
     $('filters').querySelectorAll('.seg').forEach((c) => c.classList.toggle('active', c === b));
     renderPlaces();
   };
-  $('searchForm').onsubmit = async (e) => {
-    e.preventDefault();
-    const q = $('searchInput').value.trim(); if (!q) return;
-    notice('');
-    $('place').textContent = 'Searching…';
-    try {
-      const r = await fetchSearch(q);
-      state.mode = 'manual';
-      clearTimeout(approxTimer);
-      setStatus('manual', `Exploring ${q}`, backAction);
-      await load(r.lat, r.lon, r.name);
-    } catch (err) {
-      notice(err.message);
-      $('place').textContent = state.label?.city || 'Unknown';
-    }
-  };
+  $('searchForm').onsubmit = (e) => { e.preventDefault(); runCitySearch($('searchInput').value); };
+  $('ctaSearchForm').onsubmit = (e) => { e.preventDefault(); runCitySearch($('ctaSearchInput').value); $('ctaSearchInput').value = ''; };
+  $('locateBtn').onclick = () => backToLive();
 
   try {
     const c = await api('./api/config');
