@@ -266,6 +266,8 @@ function renderWeather() {
   else if (!c.is_day) theme = 'night';
   else if (c.weather_code >= 2) theme = 'cloudy';
   document.body.className = `theme-${theme}`;
+  const colors = { day: '#1a5490', cloudy: '#3b4a5e', rain: '#16202e', storm: '#0d1220', night: '#080c14', snow: '#dde6f0' };
+  $('themeColor')?.setAttribute('content', colors[theme] || '#1a5490');
 }
 
 // ---------- recommendation engine ----------

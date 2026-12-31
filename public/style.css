@@ -14,8 +14,15 @@
   -webkit-font-smoothing: antialiased;
 }
 
-* { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; line-height: 1.45; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { overflow-x: clip; }
+body {
+  margin: 0; min-height: 100dvh; line-height: 1.45;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  overflow-x: clip;
+}
+a, button { touch-action: manipulation; }
 a { color: inherit; text-decoration: none; }
 
 /* Calm Apple-Weather-like backdrops */
@@ -134,7 +141,12 @@ h2 { margin: 0; font-size: 1.35rem; font-weight: 600; letter-spacing: -0.025em; 
   backdrop-filter: blur(22px) saturate(140%); -webkit-backdrop-filter: blur(22px) saturate(140%);
   transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
 }
-.pick-card:hover { transform: translateY(-4px); background: var(--card-hover); border-color: rgba(255, 255, 255, 0.24); }
+@media (hover: hover) {
+  .pick-card:hover { transform: translateY(-4px); background: var(--card-hover); border-color: rgba(255, 255, 255, 0.24); }
+  .mini-card:hover { background: var(--card-hover); transform: translateY(-2px); }
+  .cta:hover { opacity: 0.88; transform: scale(1.02); }
+}
+.pick-card:active, .mini-card:active { transform: scale(0.985); }
 
 .pick-photo {
   aspect-ratio: 16 / 10; background: rgba(255, 255, 255, 0.05) center / cover no-repeat;
@@ -153,11 +165,10 @@ h2 { margin: 0; font-size: 1.35rem; font-weight: 600; letter-spacing: -0.025em; 
 }
 .pick-dist { font-size: 0.82rem; color: var(--muted); }
 .cta {
-  padding: 7px 16px; border-radius: 999px; background: var(--btn-bg); color: var(--btn-fg);
-  font-size: 0.82rem; font-weight: 600; display: inline-flex; align-items: center;
-  transition: opacity 0.15s ease, transform 0.12s ease;
+  padding: 8px 18px; border-radius: 999px; background: var(--btn-bg); color: var(--btn-fg);
+  font-size: 0.84rem; font-weight: 600; display: inline-flex; align-items: center; justify-content: center;
+  min-height: 36px; transition: opacity 0.15s ease, transform 0.12s ease;
 }
-.cta:hover { opacity: 0.88; transform: scale(1.02); }
 .cta.secondary { background: var(--pill-bg); color: var(--fg); border: 1px solid var(--border); }
 
 /* Quiet secondary list */
@@ -172,7 +183,6 @@ h2 { margin: 0; font-size: 1.35rem; font-weight: 600; letter-spacing: -0.025em; 
   cursor: pointer; transition: background 0.15s ease, transform 0.15s ease;
   backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
 }
-.mini-card:hover { background: var(--card-hover); transform: translateY(-2px); }
 .mini-thumb {
   width: 58px; height: 58px; border-radius: 12px; flex: none;
   background: rgba(255, 255, 255, 0.06) center / cover no-repeat;
@@ -222,4 +232,50 @@ dialog.sheet::backdrop { background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(
 footer {
   max-width: 1120px; margin: 0 auto; padding: 16px 28px 36px;
   font-size: 0.76rem; color: var(--subtle); text-align: center;
+}
+
+/* Mobile polish (iOS / Android) */
+@media (max-width: 580px) {
+  .topbar { padding: 14px 18px 0; }
+  .search input {
+    width: 155px; font-size: 16px; /* prevents iOS Safari auto-zoom on focus */
+    padding: 8px 14px; min-height: 38px;
+  }
+  .search input:focus { width: 195px; }
+
+  main { padding: 22px 18px 36px; gap: 30px; }
+  .hero { padding-bottom: 20px; gap: 16px; }
+  .hero-wx {
+    width: 100%; display: flex; align-items: baseline; justify-content: space-between;
+    flex-wrap: wrap; gap: 4px 12px;
+  }
+  .wx-temp { font-size: 2.3rem; }
+  .wx-sub { width: 100%; }
+
+  .section-head { gap: 12px; }
+  .segmented { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+  .seg { padding: 9px 10px; min-height: 38px; text-align: center; }
+
+  /* Horizontal snap carousel for Top Recommendations (Apple App Store feel) */
+  .picks-grid {
+    display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory;
+    margin: 0 -18px; padding: 2px 18px 8px;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .picks-grid::-webkit-scrollbar { display: none; }
+  .pick-card, .picks-grid .skeleton { flex: 0 0 84vw; max-width: 340px; scroll-snap-align: start; }
+
+  .cta { min-height: 40px; padding: 9px 18px; }
+  .mini-card { padding: 12px 14px; min-height: 76px; }
+
+  /* Native-style iOS bottom sheet on mobile */
+  dialog.sheet {
+    margin: auto 0 0 0; width: 100%; max-width: 100%; max-height: 88dvh;
+    border-radius: 24px 24px 0 0; border-bottom: none;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .sheet-close { width: 38px; height: 38px; font-size: 1.25rem; }
+  .sheet-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .sheet-actions .cta:first-child { grid-column: 1 / -1; }
+  .sheet-actions .cta { min-height: 46px; justify-content: center; }
 }
