@@ -11,74 +11,70 @@
   <div class="bg" aria-hidden="true"></div>
 
   <header class="topbar">
-    <div class="brand">
-      <span class="brand-mark" aria-hidden="true"></span>
-      Paradise Planner
-    </div>
+    <div class="brand">Paradise</div>
     <form id="searchForm" class="search" autocomplete="off">
-      <input id="searchInput" type="search" placeholder="Search another city…" aria-label="Search a city" />
-      <button type="submit">Go</button>
+      <input id="searchInput" type="search" placeholder="Search city" aria-label="Search a city" />
     </form>
   </header>
 
   <main>
-    <section class="hero surface">
-      <div class="hero-left">
+    <section class="hero">
+      <div class="hero-main">
         <div id="liveStatus" class="status wait"><span class="dot"></span><span>Locating…</span></div>
         <h1 id="place">Finding you…</h1>
-        <div class="subline">
+        <div class="hero-sub">
+          <span id="clock">--:--</span>
+          <span class="dot-sep">·</span>
           <span id="date"></span>
-          <span class="sep">·</span>
-          <span id="coords"></span>
         </div>
       </div>
 
-      <div class="hero-right">
-        <div id="clock" class="clock">--:--</div>
-        <div class="wx-inline">
-          <span id="wxIcon" class="wx-icon" aria-hidden="true"></span>
+      <div class="hero-wx">
+        <div class="wx-top">
           <span id="wxTemp" class="wx-temp">--°</span>
-          <span id="wxDesc" class="wx-desc">Loading weather…</span>
-          <button id="unitBtn" class="unit-btn" title="Switch °C / °F">°C / °F</button>
+          <button id="unitBtn" class="unit-toggle" title="Switch °C / °F">°C</button>
         </div>
-        <div class="wx-meta">
-          <span>Feels <strong id="wxFeels">--</strong></span>
-          <span>H/L <strong id="wxHL">--</strong></span>
-          <span>Wind <strong id="wxWind">--</strong></span>
-          <span>Rain <strong id="wxRain">--</strong></span>
-          <span id="wxSun">--</span>
-        </div>
+        <div id="wxDesc" class="wx-desc">Loading weather…</div>
+        <div class="wx-sub" id="wxSub"></div>
       </div>
     </section>
 
     <div id="notice" class="notice" hidden></div>
 
-    <section class="surface featured" id="pickCard">
+    <section class="section">
       <div class="section-head">
-        <div class="eyebrow" id="pickEyebrow">Recommended right now</div>
-        <span id="sourceBadge" class="source-tag"></span>
-      </div>
-      <div id="pick" class="pick-layout"><div class="skeleton"></div></div>
-    </section>
-
-    <section class="nearby">
-      <div class="section-head">
-        <h2>More places nearby</h2>
-        <div class="filters" id="filters">
-          <button class="pill active" data-f="all">All</button>
-          <button class="pill" data-f="indoor">Indoor</button>
-          <button class="pill" data-f="outdoor">Outdoor</button>
+        <div>
+          <div class="eyebrow" id="pickEyebrow">Picked for right now</div>
+          <h2>Top Recommendations</h2>
+        </div>
+        <div class="segmented" id="filters" role="tablist">
+          <button class="seg active" data-f="all">All</button>
+          <button class="seg" data-f="indoor">Indoor</button>
+          <button class="seg" data-f="outdoor">Outdoor</button>
         </div>
       </div>
-      <div id="list" class="grid"></div>
+      <div id="picks" class="picks-grid">
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+      </div>
+    </section>
+
+    <section class="section" id="moreSection" hidden>
+      <div class="section-head">
+        <h2>More Nearby</h2>
+      </div>
+      <div id="list" class="more-grid"></div>
     </section>
   </main>
 
+  <dialog id="sheet" class="sheet">
+    <div id="sheetBody"></div>
+  </dialog>
+
   <footer>
-    <span>Weather: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a></span>
-    <span>Maps: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></span>
-    <span>Places: <span id="footSource">TripAdvisor / Wikipedia</span></span>
-    <p id="affDisclosure" hidden>Some links are affiliate links — we may earn a commission on bookings at no extra cost to you.</p>
+    <span id="footSource">Open-Meteo · OpenStreetMap · Wikipedia</span>
+    <span id="affDisclosure" hidden> · Affiliate partner links</span>
   </footer>
 
   <script src="./config.js"></script>

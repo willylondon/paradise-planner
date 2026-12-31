@@ -1,13 +1,13 @@
-// Paradise Planner frontend — works with Node server.js OR statically (e.g. GitHub Pages).
+// Paradise Planner — Apple-clean UI with multiple recommendations, live GPS, and affiliate links.
 const $ = (id) => document.getElementById(id);
 
 const state = {
   lat: null, lon: null, label: null,
-  here: null,                                  // live GPS fix {lat, lon, acc, t}
-  mode: 'locating',                            // locating | live | approx | manual
+  here: null,
+  mode: 'locating',
   weather: null, tz: null, places: [], source: null,
   unit: localStorage.getItem('unit') || (navigator.language === 'en-US' ? 'F' : 'C'),
-  filter: 'all', pickId: null,
+  filter: 'all',
   backend: false,
   affiliate: {},
 };
@@ -16,36 +16,29 @@ const MIN_RELOAD_MS = 45_000;
 
 // ---------- weather codes (WMO) ----------
 const WMO = {
-  0: ['Clear sky', '☀️', '🌙'], 1: ['Mainly clear', '🌤️', '🌙'], 2: ['Partly cloudy', '⛅', '☁️'], 3: ['Overcast', '☁️', '☁️'],
-  45: ['Fog', '🌫️'], 48: ['Freezing fog', '🌫️'],
-  51: ['Light drizzle', '🌦️'], 53: ['Drizzle', '🌦️'], 55: ['Heavy drizzle', '🌧️'], 56: ['Freezing drizzle', '🌧️'], 57: ['Freezing drizzle', '🌧️'],
-  61: ['Light rain', '🌦️'], 63: ['Rain', '🌧️'], 65: ['Heavy rain', '🌧️'], 66: ['Freezing rain', '🌧️'], 67: ['Freezing rain', '🌧️'],
-  71: ['Light snow', '🌨️'], 73: ['Snow', '🌨️'], 75: ['Heavy snow', '❄️'], 77: ['Snow grains', '🌨️'],
-  80: ['Rain showers', '🌦️'], 81: ['Rain showers', '🌧️'], 82: ['Heavy showers', '⛈️'],
-  85: ['Snow showers', '🌨️'], 86: ['Heavy snow showers', '❄️'],
-  95: ['Thunderstorm', '⛈️'], 96: ['Thunderstorm & hail', '⛈️'], 99: ['Thunderstorm & hail', '⛈️'],
-};
-const wxInfo = (code, isDay) => {
-  const w = WMO[code] || ['Unknown', ''];
-  return { text: w[0], icon: (!isDay && w[2]) || w[1] };
+  0: 'Clear', 1: 'Mostly clear', 2: 'Partly cloudy', 3: 'Overcast',
+  45: 'Fog', 48: 'Freezing fog',
+  51: 'Light drizzle', 53: 'Drizzle', 55: 'Heavy drizzle', 56: 'Freezing drizzle', 57: 'Freezing drizzle',
+  61: 'Light rain', 63: 'Rain', 65: 'Heavy rain', 66: 'Freezing rain', 67: 'Freezing rain',
+  71: 'Light snow', 73: 'Snow', 75: 'Heavy snow', 77: 'Snow grains',
+  80: 'Showers', 81: 'Rain showers', 82: 'Heavy showers',
+  85: 'Snow showers', 86: 'Heavy snow',
+  95: 'Thunderstorm', 96: 'Thunderstorm', 99: 'Thunderstorm',
 };
 const isWet = (c) => (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95;
 const isSnow = (c) => (c >= 71 && c <= 77) || c === 85 || c === 86;
 
 // ---------- utils ----------
 const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const temp = (c) => (state.unit === 'F' ? `${Math.round(c * 9 / 5 + 32)}°F` : `${Math.round(c)}°C`);
-const speed = (k) => (state.unit === 'F' ? `${Math.round(k / 1.609)} mph` : `${Math.round(k)} km/h`);
+const temp = (c) => (state.unit === 'F' ? `${Math.round(c * 9 / 5 + 32)}°` : `${Math.round(c)}°`);
 const dist = (km) => (km == null ? '' : state.unit === 'F'
   ? `${(km / 1.609).toFixed(km < 1.6 ? 1 : 0)} mi` : km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`);
-const stars = (r) => '★'.repeat(Math.round(r)) + '☆'.repeat(5 - Math.round(r));
 
 const haversineKm = (a, b, c, d) => {
   const R = 6371, r = (x) => (x * Math.PI) / 180;
   const h = Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
 };
-const fmtCoords = (lat, lon) => `${Math.abs(lat).toFixed(4)}°${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(4)}°${lon >= 0 ? 'E' : 'W'}`;
 
 async function api(path) {
   const r = await fetch(path);
@@ -71,7 +64,6 @@ async function fetchReverse(lat, lon) {
   const a = d.address || {};
   return {
     city: a.city || a.town || a.village || a.municipality || a.county || a.state || d.name || 'Unknown place',
-    region: a.state || a.region || '',
     country: a.country || '',
   };
 }
@@ -140,16 +132,16 @@ function setStatus(kind, text, action) {
   if (action) $('liveAction').onclick = action.run;
 }
 
-const enableAction = { label: 'Enable live GPS', run: () => startLive(true) };
+const enableAction = { label: 'Use live GPS', run: () => startLive(true) };
 const backAction = { label: 'Back to my location', run: backToLive };
 
 function startLive(userAsked = false) {
   if (!navigator.geolocation || !window.isSecureContext) {
-    setStatus('off', window.isSecureContext ? 'GPS not supported' : 'Live GPS requires https://');
+    setStatus('off', window.isSecureContext ? 'GPS unavailable' : 'Live GPS requires https://');
     return approxFallback();
   }
   if (watchId != null) navigator.geolocation.clearWatch(watchId);
-  if (state.mode !== 'manual') setStatus('wait', 'Getting live location…');
+  if (state.mode !== 'manual') setStatus('wait', 'Locating…');
   watchId = navigator.geolocation.watchPosition(onPosition, onGeoError, {
     enableHighAccuracy: true, maximumAge: 10_000, timeout: 20_000,
   });
@@ -165,7 +157,7 @@ function onPosition(p) {
 
   const wasApprox = state.mode !== 'live';
   state.mode = 'live';
-  setStatus('on', `Live GPS · ±${Math.round(state.here.acc)} m`);
+  setStatus('on', 'Live Location');
   if (wasApprox) notice('');
 
   const movedM = state.lat == null ? Infinity : haversineKm(state.lat, state.lon, state.here.lat, state.here.lon) * 1000;
@@ -173,7 +165,6 @@ function onPosition(p) {
   if (first || wasApprox || (movedM > RELOAD_AFTER_M && due)) {
     load(state.here.lat, state.here.lon);
   } else {
-    $('coords').textContent = fmtCoords(state.here.lat, state.here.lon);
     clearTimeout(renderTimer);
     renderTimer = setTimeout(renderPlaces, 1500);
   }
@@ -182,11 +173,7 @@ function onPosition(p) {
 function onGeoError(e) {
   clearTimeout(approxTimer);
   if (state.mode === 'manual') return;
-  if (e.code === 1) {
-    setStatus('off', 'Location blocked — allow in browser settings', enableAction);
-  } else {
-    setStatus('approx', 'Approximate location', enableAction);
-  }
+  setStatus(e.code === 1 ? 'off' : 'approx', e.code === 1 ? 'Location off' : 'Approximate location', enableAction);
   if (!state.here) approxFallback();
 }
 
@@ -212,7 +199,7 @@ function backToLive() {
   notice('');
   if (state.here) {
     state.mode = 'live';
-    setStatus('on', `Live GPS · ±${Math.round(state.here.acc)} m`);
+    setStatus('on', 'Live Location');
     load(state.here.lat, state.here.lon);
   } else {
     state.mode = 'locating';
@@ -222,12 +209,12 @@ function backToLive() {
   }
 }
 
-// ---------- weather (Open-Meteo, keyless) ----------
+// ---------- weather ----------
 async function fetchWeather(lat, lon) {
   const p = new URLSearchParams({
     latitude: lat, longitude: lon, timezone: 'auto', forecast_days: '2',
-    current: 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day,precipitation',
-    daily: 'temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max',
+    current: 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day',
+    daily: 'temperature_2m_max,temperature_2m_min,precipitation_probability_max',
     hourly: 'precipitation_probability',
   });
   const r = await fetch(`https://api.open-meteo.com/v1/forecast?${p}`);
@@ -251,10 +238,8 @@ function startClock(tz) {
   clearInterval(clockTimer);
   const tick = () => {
     const now = new Date();
-    $('clock').textContent = now.toLocaleTimeString([], { timeZone: tz, hour: '2-digit', minute: '2-digit' });
-    const offset = new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'short' })
-      .formatToParts(now).find((p) => p.type === 'timeZoneName')?.value || '';
-    $('date').textContent = `${now.toLocaleDateString([], { timeZone: tz, weekday: 'short', month: 'short', day: 'numeric' })} · ${offset}`;
+    $('clock').textContent = now.toLocaleTimeString([], { timeZone: tz, hour: 'numeric', minute: '2-digit' });
+    $('date').textContent = now.toLocaleDateString([], { timeZone: tz, weekday: 'long', month: 'short', day: 'numeric' });
   };
   tick();
   clockTimer = setInterval(tick, 1000);
@@ -263,21 +248,16 @@ function localHour(tz) {
   return Number(new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
 }
 
-// ---------- render weather ----------
 function renderWeather() {
   const w = state.weather; if (!w) return;
   const c = w.current, d = w.daily;
-  const info = wxInfo(c.weather_code, c.is_day);
-  $('wxIcon').textContent = info.icon;
   $('wxTemp').textContent = temp(c.temperature_2m);
-  $('wxDesc').textContent = info.text;
-  $('wxFeels').textContent = temp(c.apparent_temperature);
-  $('wxHL').textContent = `${temp(d.temperature_2m_max[0])} / ${temp(d.temperature_2m_min[0])}`;
-  $('wxWind').textContent = speed(c.wind_speed_10m);
+  $('unitBtn').textContent = `°${state.unit}`;
+  $('wxDesc').textContent = WMO[c.weather_code] || 'Clear';
   const soon = rainSoon();
-  $('wxRain').textContent = soon != null ? `${soon}%` : '—';
-  const hm = (s) => s.slice(11, 16);
-  $('wxSun').textContent = `↑${hm(d.sunrise[0])} ↓${hm(d.sunset[0])}`;
+  const bits = [`H ${temp(d.temperature_2m_max[0])} · L ${temp(d.temperature_2m_min[0])}`];
+  if (soon >= 20) bits.push(`${soon}% rain`);
+  $('wxSub').textContent = bits.join(' · ');
 
   let theme = 'day';
   if (c.weather_code >= 95) theme = 'storm';
@@ -313,7 +293,7 @@ function context() {
   const hot = t >= 32, cold = t <= 2, pleasant = t >= 14 && t <= 28 && !wet && !snowy && !windy;
   const night = !c.is_day || hour >= 21 || hour < 6;
   const late = hour >= 23 || hour < 6;
-  return { hour, t, wet, snowy, storm, windy, hot, cold, pleasant, night, late, code: c.weather_code };
+  return { hour, t, wet, snowy, storm, windy, hot, cold, pleasant, night, late };
 }
 
 function score(p, ctx) {
@@ -323,27 +303,24 @@ function score(p, ctx) {
 
   if (p.rating) {
     s += (p.rating - 3) * 12 + Math.log10(1 + (p.reviews || 0)) * 6;
-    if (p.rating >= 4.5) reasons.push(`rated ${p.rating}/5 by ${p.reviews.toLocaleString()} travelers`);
+    if (p.rating >= 4.5) reasons.push(`Rated ${p.rating}★`);
   } else if (p.notability) {
     s += Math.max(0, p.notability - 40) * 1.5;
-    if (p.notability >= 58) reasons.push('notable local landmark');
   }
 
   if (p.distanceKm != null) {
     s -= Math.min(p.distanceKm, 15) * 1.6;
-    if (p.distanceKm < 1.2) reasons.push('a short walk away');
+    if (p.distanceKm < 1.2) reasons.push('Short walk away');
   }
 
   const bad = ctx.wet || ctx.snowy || ctx.storm || ctx.windy || ctx.hot || ctx.cold;
   if (cls.kind === 'indoor') {
     if (bad) {
       s += ctx.storm ? 30 : 22;
-      reasons.push(ctx.storm ? 'safe indoors during the storm'
-        : ctx.wet ? 'stays dry while it rains' : ctx.snowy ? 'warm while it snows'
-        : ctx.hot ? 'cool escape from the heat' : ctx.cold ? 'warm shelter from the cold' : 'out of the wind');
+      reasons.push(ctx.wet ? 'Great indoor shelter' : ctx.hot ? 'Cool escape indoors' : 'Cozy indoors');
     } else if (ctx.pleasant) s -= 4;
   } else if (cls.kind === 'outdoor') {
-    if (ctx.pleasant && !ctx.night) { s += 22; reasons.push(`great ${temp(ctx.t)} weather to be outside`); }
+    if (ctx.pleasant && !ctx.night) { s += 22; reasons.push('Ideal weather outside'); }
     else if (bad) s -= ctx.storm ? 45 : 25;
     else if (!ctx.night) s += 6;
   } else if (cls.kind === 'mixed') {
@@ -351,14 +328,14 @@ function score(p, ctx) {
   }
 
   if (ctx.night) {
-    if (cls.nightOk) { s += 14; reasons.push(ctx.late ? 'still worth seeing late at night' : 'great in the evening'); }
+    if (cls.nightOk) { s += 14; reasons.push(ctx.late ? 'Good late-night spot' : 'Great this evening'); }
     else if (cls.kind === 'outdoor') s -= 18;
     else s -= 8;
   } else if (ctx.hour >= 17 && /viewpoint|lookout|beach|bridge|tower|observation|harbou?r|pier/i.test(p.name + p.tags.join(' '))) {
-    s += 10; reasons.push('timed nicely for sunset');
+    s += 10; reasons.push('Timed for sunset');
   }
 
-  if (p.photo) s += 2;
+  if (p.photo) s += 4;
   return { ...p, cls, score: s, reasons };
 }
 
@@ -377,23 +354,29 @@ function rank() {
 }
 
 function headline(ctx) {
-  if (ctx.storm) return 'Stormy out — indoor pick';
-  if (ctx.late) return 'Late night pick';
-  if (ctx.wet) return 'Rainy weather pick';
-  if (ctx.snowy) return 'Snow day pick';
-  if (ctx.hot) return 'Beat-the-heat pick';
-  if (ctx.cold) return 'Cold weather pick';
-  if (ctx.night) return 'Tonight’s pick';
-  if (ctx.pleasant) return 'Great weather — outdoor pick';
-  return 'Recommended right now';
+  if (ctx.storm) return 'Stormy outside · Indoor picks';
+  if (ctx.late) return 'Late night · Still worth a visit';
+  if (ctx.wet) return 'Rainy weather · Stay dry';
+  if (ctx.snowy) return 'Snow day picks';
+  if (ctx.hot) return 'Beat the heat';
+  if (ctx.cold) return 'Warm indoor picks';
+  if (ctx.night) return 'Curated for tonight';
+  if (ctx.pleasant) return 'Great weather outside';
+  return 'Picked for right now';
 }
 
-// ---------- links (server /go or static affiliate links) ----------
+// ---------- affiliate & maps links ----------
 function mapsUrl(p) {
   const origin = state.mode === 'live' && state.here ? `&origin=${state.here.lat},${state.here.lon}` : '';
   return p.lat != null
     ? `https://www.google.com/maps/dir/?api=1${origin}&destination=${p.lat},${p.lon}`
     : `https://www.google.com/maps/search/${encodeURIComponent(`${p.name} ${state.label?.city || ''}`)}`;
+}
+
+// Picks your highest-priority active affiliate partner for the single card CTA.
+function primaryPartner() {
+  if (state.affiliate.viator && !state.affiliate.tripadvisor) return { key: 'viator', label: 'Book' };
+  return { key: 'tripadvisor', label: 'Explore' };
 }
 
 function goUrl(to, p) {
@@ -421,105 +404,95 @@ function goUrl(to, p) {
     }
     return u.href;
   }
-  if (to === 'getyourguide') {
-    const u = new URL(`https://www.getyourguide.com/s/?q=${encodeURIComponent(q)}`);
-    if (cfg.getyourguidePartnerId) {
-      u.searchParams.set('partner_id', cfg.getyourguidePartnerId);
-      u.searchParams.set('utm_medium', 'online_publisher');
-      u.searchParams.set('cmp', camp);
-    }
-    return u.href;
-  }
-  if (to === 'booking') {
-    const u = new URL(`https://www.booking.com/searchresults.html?ss=${encodeURIComponent(q)}`);
-    if (cfg.bookingAid) {
-      u.searchParams.set('aid', cfg.bookingAid);
-      u.searchParams.set('label', camp);
-    }
-    return u.href;
-  }
   return '#';
 }
 
-// ---------- render places ----------
-function renderPick(p, ctx) {
-  $('pickEyebrow').textContent = headline(ctx);
-  if (!p) {
-    $('pick').innerHTML = '<p class="desc">No notable places found nearby. Try searching another city.</p>';
-    return;
-  }
-  const why = p.reasons.length ? p.reasons.slice(0, 3).join(' · ') : 'A well-known local spot';
-  const kindLabel = p.cls.kind === 'unknown' ? 'Attraction' : p.cls.kind;
-  $('pick').innerHTML = `
-    <div class="pick-media${p.photo ? ' has-img' : ''}">
-      ${p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy" />` : `<span class="pick-placeholder">${esc(kindLabel)}</span>`}
+// ---------- detail sheet ----------
+function openSheet(p) {
+  const kind = p.cls.kind === 'unknown' ? 'Place' : p.cls.kind;
+  const meta = [p.rating ? `${p.rating}★` : '', p.distanceKm != null ? `${dist(p.distanceKm)} away` : '', kind].filter(Boolean).join(' · ');
+  $('sheetBody').innerHTML = `
+    <div class="sheet-media${p.photo ? ' has-img' : ''}" ${p.photo ? `style="background-image:url('${esc(p.photo)}')"` : ''}>
+      <button class="sheet-close" id="closeSheet" aria-label="Close">×</button>
     </div>
-    <div class="pick-info">
+    <div class="sheet-body">
       <h3>${esc(p.name)}</h3>
-      <div class="meta">
-        ${p.rating ? `<span class="stars">${stars(p.rating)}</span><span>${p.rating} (${p.reviews.toLocaleString()})</span>` : ''}
-        ${p.distanceKm != null ? `<span>${dist(p.distanceKm)} away</span>` : ''}
-        <span class="badge">${esc(kindLabel)}</span>
-        ${p.ranking ? `<span>${esc(p.ranking)}</span>` : ''}
-      </div>
-      <p class="why">${esc(why.charAt(0).toUpperCase() + why.slice(1))}.</p>
-      <p class="desc">${esc(p.description)}</p>
-      <div class="actions">
-        <a class="btn primary" href="${esc(goUrl('tripadvisor', p))}" target="_blank" rel="noopener sponsored">See on TripAdvisor</a>
-        <a class="btn" href="${esc(goUrl('viator', p))}" target="_blank" rel="noopener sponsored">Tours &amp; tickets</a>
-        ${state.affiliate.getyourguide ? `<a class="btn" href="${esc(goUrl('getyourguide', p))}" target="_blank" rel="noopener sponsored">GetYourGuide</a>` : ''}
-        ${state.affiliate.booking ? `<a class="btn" href="${esc(goUrl('booking', p))}" target="_blank" rel="noopener sponsored">Hotels nearby</a>` : ''}
-        <a class="btn" href="${mapsUrl(p)}" target="_blank" rel="noopener">Directions</a>
-        <button class="btn ghost" id="shuffleBtn">Next idea →</button>
-        ${p.source === 'wikipedia' ? `<a class="btn ghost" href="${esc(p.url)}" target="_blank" rel="noopener">Wikipedia ↗</a>` : ''}
+      <div class="sheet-meta">${esc(meta)}</div>
+      <p class="sheet-desc">${esc(p.description || 'Popular local destination nearby.')}</p>
+      <div class="sheet-actions">
+        <a class="cta" href="${esc(goUrl('tripadvisor', p))}" target="_blank" rel="noopener sponsored">TripAdvisor</a>
+        <a class="cta secondary" href="${esc(goUrl('viator', p))}" target="_blank" rel="noopener sponsored">Tours &amp; Tickets</a>
+        <a class="cta secondary" href="${mapsUrl(p)}" target="_blank" rel="noopener">Directions</a>
       </div>
     </div>`;
-  $('shuffleBtn').onclick = () => shuffle();
+  const dlg = $('sheet');
+  $('closeSheet').onclick = () => dlg.close();
+  dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
+  dlg.showModal();
 }
 
-function renderList(ranked) {
-  const items = ranked.filter((p) => p.id !== state.pickId)
-    .filter((p) => state.filter === 'all' || p.cls.kind === state.filter || p.cls.kind === 'mixed');
-  if (!items.length) { $('list').innerHTML = '<p class="desc">No places match this filter.</p>'; return; }
-  $('list').innerHTML = items.map((p) => {
-    const fit = p.score > 10 ? 'good' : p.score < -10 ? 'bad' : '';
-    const fitLabel = p.score > 10 ? 'Good fit now' : p.score < -10 ? 'Better another time' : 'Open option';
-    const kindLabel = p.cls.kind === 'unknown' ? 'Attraction' : p.cls.kind;
+// ---------- render multiple recommendations ----------
+function renderPlaces() {
+  if (!state.weather) return;
+  const ctx = context();
+  $('pickEyebrow').textContent = headline(ctx);
+
+  const filtered = rank().filter((p) => state.filter === 'all' || p.cls.kind === state.filter || p.cls.kind === 'mixed');
+  if (!filtered.length) {
+    $('picks').innerHTML = '<p class="wx-desc">No matching places nearby.</p>';
+    $('moreSection').hidden = true;
+    return;
+  }
+
+  const primary = primaryPartner();
+  const top = filtered.slice(0, 3);
+  const rest = filtered.slice(3, 12); // up to 9 (clean 3x3 grid)
+
+  $('picks').innerHTML = top.map((p) => {
+    const kind = p.cls.kind === 'unknown' ? 'Attraction' : p.cls.kind;
+    const reason = p.reasons.slice(0, 2).join(' · ') || 'Well-known local spot';
     return `
-      <article class="card" data-id="${esc(p.id)}" tabindex="0">
-        <div class="thumb${p.photo ? ' has-img' : ''}" ${p.photo ? `style="background-image:url('${esc(p.photo)}')"` : ''}>${p.photo ? '' : esc(kindLabel)}</div>
-        <div class="body">
-          <h4>${esc(p.name)}</h4>
-          <div class="meta">
-            ${p.rating ? `<span class="stars">${stars(p.rating)}</span>` : ''}
-            ${p.distanceKm != null ? `<span>${dist(p.distanceKm)}</span>` : ''}
-            <span><i class="fit-dot ${fit}"></i> ${fitLabel}</span>
+      <article class="pick-card" data-id="${esc(p.id)}" tabindex="0">
+        <div class="pick-photo${p.photo ? ' has-img' : ''}" ${p.photo ? `style="background-image:url('${esc(p.photo)}')"` : ''}>${p.photo ? '' : esc(kind)}</div>
+        <div class="pick-content">
+          <div class="pick-kicker">${esc(kind)}</div>
+          <h3>${esc(p.name)}</h3>
+          <p class="pick-why">${esc(reason)}</p>
+          <div class="pick-foot">
+            <span class="pick-dist">${p.distanceKm != null ? dist(p.distanceKm) : ''}</span>
+            <a class="cta" href="${esc(goUrl(primary.key, p))}" target="_blank" rel="noopener sponsored">${primary.label}</a>
           </div>
         </div>
       </article>`;
   }).join('');
-  $('list').querySelectorAll('.card').forEach((el) => {
-    const go = () => { state.pickId = el.dataset.id; renderPlaces(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
-    el.onclick = go;
-    el.onkeydown = (e) => e.key === 'Enter' && go();
+
+  $('moreSection').hidden = !rest.length;
+  $('list').innerHTML = rest.map((p) => {
+    const kind = p.cls.kind === 'unknown' ? 'Place' : p.cls.kind;
+    return `
+      <article class="mini-card" data-id="${esc(p.id)}" tabindex="0">
+        <div class="mini-thumb${p.photo ? ' has-img' : ''}" ${p.photo ? `style="background-image:url('${esc(p.photo)}')"` : ''}>${p.photo ? '' : esc(kind.slice(0, 3))}</div>
+        <div class="mini-info">
+          <h4>${esc(p.name)}</h4>
+          <div class="mini-meta">${[dist(p.distanceKm), kind].filter(Boolean).join(' · ')}</div>
+        </div>
+      </article>`;
+  }).join('');
+
+  const byId = new Map(filtered.map((p) => [p.id, p]));
+  document.querySelectorAll('.pick-card, .mini-card').forEach((el) => {
+    el.onclick = (e) => {
+      if (e.target.closest('a')) return; // let the single CTA link open directly
+      const item = byId.get(el.dataset.id);
+      if (item) openSheet(item);
+    };
+    el.onkeydown = (e) => {
+      if (e.key === 'Enter') {
+        const item = byId.get(el.dataset.id);
+        if (item) openSheet(item);
+      }
+    };
   });
-}
-
-function renderPlaces() {
-  if (!state.weather) return;
-  const ctx = context();
-  const ranked = rank();
-  if (!state.pickId || !ranked.find((p) => p.id === state.pickId)) state.pickId = ranked[0]?.id;
-  renderPick(ranked.find((p) => p.id === state.pickId), ctx);
-  renderList(ranked);
-}
-
-function shuffle() {
-  const ranked = rank();
-  const top = ranked.slice(0, Math.min(5, ranked.length)).filter((p) => p.id !== state.pickId);
-  if (!top.length) return;
-  state.pickId = top[Math.floor(Math.random() * top.length)].id;
-  renderPlaces();
 }
 
 // ---------- main flow ----------
@@ -527,10 +500,9 @@ let loadSeq = 0;
 async function load(lat, lon, knownName) {
   const seq = ++loadSeq;
   lastLoadAt = Date.now();
-  state.lat = lat; state.lon = lon; state.pickId = null;
-  $('coords').textContent = fmtCoords(lat, lon);
-  $('pick').innerHTML = '<div class="skeleton"></div>';
-  $('list').innerHTML = '';
+  state.lat = lat; state.lon = lon;
+  $('picks').innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+  $('moreSection').hidden = true;
 
   const [geo, wx, places] = await Promise.allSettled([
     fetchReverse(lat, lon),
@@ -542,7 +514,7 @@ async function load(lat, lon, knownName) {
   if (geo.status === 'fulfilled') {
     state.label = geo.value;
     $('place').textContent = [geo.value.city, geo.value.country].filter(Boolean).join(', ');
-    document.title = `${geo.value.city} — Paradise Planner`;
+    document.title = `${geo.value.city} — Paradise`;
   } else {
     $('place').textContent = knownName || 'Somewhere on Earth';
   }
@@ -556,15 +528,12 @@ async function load(lat, lon, knownName) {
     state.tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     startClock(state.tz);
     $('wxDesc').textContent = 'Weather unavailable';
-    notice('Weather service is unavailable right now.');
   }
 
   if (places.status === 'fulfilled') {
     state.places = places.value.places || [];
     state.source = places.value.source;
-    const label = state.source === 'tripadvisor' ? 'TripAdvisor' : 'Wikipedia';
-    $('sourceBadge').textContent = `via ${label}`;
-    $('footSource').textContent = label;
+    $('footSource').textContent = `Open-Meteo · OpenStreetMap · ${state.source === 'tripadvisor' ? 'TripAdvisor' : 'Wikipedia'}`;
     if (places.value.warning) notice(places.value.warning);
   } else {
     state.places = [];
@@ -572,8 +541,10 @@ async function load(lat, lon, knownName) {
   }
 
   if (state.weather) renderPlaces();
-  else if (!state.places.length) $('pick').innerHTML = '<p class="desc">Nothing to recommend yet.</p>';
-  else { state.weather = { current: { apparent_temperature: 20, weather_code: 1, wind_speed_10m: 0, is_day: 1 }, daily: { precipitation_probability_max: [0] } }; renderPlaces(); }
+  else {
+    state.weather = { current: { apparent_temperature: 20, weather_code: 1, wind_speed_10m: 0, is_day: 1 }, daily: { precipitation_probability_max: [0] } };
+    renderPlaces();
+  }
 }
 
 async function init() {
@@ -585,7 +556,7 @@ async function init() {
   $('filters').onclick = (e) => {
     const b = e.target.closest('[data-f]'); if (!b) return;
     state.filter = b.dataset.f;
-    $('filters').querySelectorAll('.pill').forEach((c) => c.classList.toggle('active', c === b));
+    $('filters').querySelectorAll('.seg').forEach((c) => c.classList.toggle('active', c === b));
     renderPlaces();
   };
   $('searchForm').onsubmit = async (e) => {
@@ -605,7 +576,6 @@ async function init() {
     }
   };
 
-  // Detect whether we're backed by server.js or hosted statically (e.g. GitHub Pages).
   try {
     const c = await api('./api/config');
     if (c && typeof c.affiliate === 'object') {
