@@ -1,7 +1,0 @@
-{
-  "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index" },
-    { "source": "/go", "destination": "/api/index" },
-    { "source": "/stats", "destination": "/api/index" }
-  ]
-}

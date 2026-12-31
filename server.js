@@ -360,6 +360,8 @@ export async function handleRequest(req, res) {
   }
 }
 
+export default handleRequest;
+
 if (!process.env.VERCEL) {
   const server = http.createServer(handleRequest);
   server.listen(PORT, () => {
